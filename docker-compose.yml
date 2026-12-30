@@ -1,0 +1,28 @@
+services:
+  api:
+    build: .
+    image: local-llm-rag-lab:0.2.0
+    ports:
+      - "8000:8000"
+    environment:
+      # host.docker.internal resolves to the docker0 gateway (172.17.0.1), where Ollama listens.
+      OLLAMA_HOST: "http://host.docker.internal:11434"
+      RAG_EMBED_MODEL: "nomic-embed-text"
+      RAG_CHAT_MODEL: "qwen2.5:7b"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # Documents are read-only inside the container. The store is a named volume.
+      - ./examples/docs:/data/docs:ro
+      - rag-store:/data/store
+    restart: unless-stopped
+
+# Pinned so the firewall rule above keeps matching if Docker restarts.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.21.0.0/16
+
+volumes:
+  rag-store:

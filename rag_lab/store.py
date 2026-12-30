@@ -149,6 +149,9 @@ class RagStore:
             )
         return hits
 
+    def count(self) -> int:
+        return self._col.count()
+
     def sources(self) -> dict[str, int]:
         everything = self._col.get(include=["metadatas"])
         counts: dict[str, int] = {}
