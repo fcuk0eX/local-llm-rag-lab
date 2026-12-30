@@ -18,3 +18,16 @@
 - Chroma prints a deprecation warning from its own telemetry module during tests. It comes from the library, not this code. Revisit when Chroma releases a fix.
 - The answer step (a local chat model that writes an answer from retrieved chunks) is not built.
 - Retrieval has only been checked on two documents. A real evaluation needs a larger, labelled set.
+
+## 0.2.0 additions
+
+### What went wrong, and the fix (0.2.0)
+- A timeout looked like a permissions problem. The traceback showed ConnectTimeout, which means packets were dropped. The fix was a firewall rule, not a permissions change.
+- The UFW rule covered port 11434 on docker0. Traffic from a compose network uses its own bridge, so the rule never matched. The compose subnet had to be added explicitly.
+- A firewall rule was deleted during a rollback check, and the running service lost access to Ollama until the rule was re-added. The rollback had been suggested without asking for confirmation first. Test rollbacks on a copy or a staging service, and confirm before removing a rule that a running service depends on.
+
+### Things that worked (0.2.0)
+- Pinning the compose subnet, so the firewall rule has a fixed target.
+- Running the test suite in a python:3.12-slim container, so the results match the image.
+- Checking the container's resolved address and a TCP connection before running the full smoke test.
+- This Docker version rejects `docker exec -T`. Commands run inside containers are written without it, and every command that can hang is wrapped in `timeout`.

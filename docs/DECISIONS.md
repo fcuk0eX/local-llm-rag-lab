@@ -43,3 +43,27 @@ Each decision records what was chosen, what was rejected, and why.
 - Chosen: the `rag-20260920-125044` virtual environment, which already had matching packages.
 - Why: the workspace rule is to reuse a matching venv before creating one. No new installs were needed for this project's tests.
 - Note: CI installs its own dependencies from `requirements.txt` and does not depend on this venv.
+
+## D10. Ollama is reached through the docker0 gateway, not the compose bridge
+
+Ollama listens on 172.17.0.1 (docker0). The compose network uses 172.21.0.0/16. Ollama was not moved and was not exposed to the LAN. The host firewall allows only the compose subnet to reach port 11434. This keeps the model server private to this machine and to this one service.
+
+## D11. The compose subnet is pinned
+
+The compose network is pinned to 172.21.0.0/16, so the firewall rule keeps matching after a Docker restart. Without the pin, Docker can assign a different subnet and the rule stops applying with no visible error.
+
+## D12. Answers are limited to the retrieved passages
+
+The system prompt tells the model to answer only from numbered passages, to say when they do not contain the answer, and to cite them by number. This is a grounding control, not a guarantee. Citations show where a claim came from, not that it is correct.
+
+## D13. Retrieval and answering are separate endpoints
+
+/query returns passages only. /answer uses the same retrieval step and adds the chat model. Retrieval can be tested without a chat model.
+
+## D14. Clients cannot choose the documents folder
+
+/ingest reads only the configured folder, so a client cannot point the service at another path on the host.
+
+## D15. The container runs as a non-root user
+
+The container runs as uid 10001. The documents are mounted read-only and the index is stored in a named volume.

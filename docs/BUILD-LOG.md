@@ -58,3 +58,32 @@ python -m rag_lab query "when are refunds paid back" -k 1
 - Evaluation on a larger document set, with measured retrieval scores.
 - PDF and Word support.
 - A first CI run on GitHub Actions (checked after the first push).
+
+### 8. HTTP API (0.2.0)
+- Added FastAPI routes: /health, /sources, /ingest, /query, /answer.
+- /ingest reads only the configured documents folder. Clients cannot pass a path.
+- /answer retrieves passages with the existing store, then asks a local Ollama chat model (qwen2.5:7b) to answer from them, with numbered citations.
+
+### 9. Container build (0.2.0)
+- Dockerfile on python:3.12-slim, running as uid 10001, with the documents mounted read-only.
+- docker-compose.yml pins the network to 172.21.0.0/16. Image tagged local-llm-rag-lab:0.2.0.
+
+### 10. First container run failed on /ingest (0.2.0)
+- The first /ingest call returned HTTP 500. The traceback showed ConnectTimeout to host.docker.internal:11434, which is a network timeout, not a permissions error.
+- Cause: the host firewall allowed port 11434 only on the docker0 interface. The compose network runs on its own bridge, so its traffic was dropped.
+- Fix: a firewall rule allowing only 172.21.0.0/16 to reach 172.17.0.1 on port 11434. Ollama was not moved and was not exposed to the LAN.
+
+### 11. Tests in a container (0.2.0)
+- 25 tests passed on Python 3.12, run as the local user inside a python:3.12-slim container.
+
+### 12. Smoke test on the running service (0.2.0)
+- health: ok, 0 chunks. ingest: 2 files, 2 chunks. sources: billing.txt (1), reset.md (1).
+- query: reset.md ranked first for the password question.
+- answer: grounded reply citing passage [1] (reset.md).
+
+### 13. Accidental rule deletion (0.2.0)
+- During a rollback check, the firewall rule for the compose subnet was deleted by mistake. The running service lost access to Ollama. The rule was re-added and TCP and /answer were verified again.
+- The rollback was suggested without asking for confirmation first. See LESSONS.md.
+
+### 14. Commit and CI (0.2.0)
+- Committed a3d95b2 to main, authored as fcuk0eX. CI run 52736403604 on that commit passed.
