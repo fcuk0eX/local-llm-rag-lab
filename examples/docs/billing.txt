@@ -1,0 +1,1 @@
+Invoices are issued on the first day of each month. Card payments are taken automatically on the invoice date. Refunds take five working days to reach the original card.
